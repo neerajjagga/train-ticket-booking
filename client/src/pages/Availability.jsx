@@ -187,13 +187,13 @@ export default function Availability() {
             title={`Train ${lookedUp} not found`}
             description="Check the train number and try again."
           />
-        ) : (
+        ) : !error ? (
           <EmptyState
             icon={CalendarDays}
             title="Check a train's seats"
             description="Enter a train number above, or pick one of the sample trains to see live availability."
           />
-        )}
+        ) : null}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: 'https://train-ticket-booking-z5cv.onrender.com/api',
   withCredentials: true,
   timeout: 20000
 });
