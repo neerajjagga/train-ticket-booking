@@ -99,6 +99,8 @@ A `server/.env` is created during scaffolding with a random `JWT_SECRET`. Replac
 | `PORT`       | no       | API port (default `5000`)                      |
 | `CLIENT_URL` | no       | CORS origin (default `http://localhost:5173`)  |
 | `NODE_ENV`   | no       | `development` or `production`                  |
+| `COOKIE_SAME_SITE` | no | Cookie `SameSite` value: `lax`, `strict`, or `none` (default `lax` in development, `none` in production) |
+| `COOKIE_SECURE` | no    | Force the `Secure` cookie flag (`true`/`false`); defaults to `true` in production and is always forced on for `SameSite=None` |
 
 **Atlas example** (add your own database name before the `?`):
 
@@ -200,6 +202,25 @@ With `NODE_ENV=production`, Express serves `client/dist` and falls back to `inde
 for client-side routes, so the whole app runs at <http://localhost:5000>. Set
 `CLIENT_URL` to the public origin and terminate TLS in front of the app (the auth cookie
 is marked `secure` in production).
+
+### Deploying the client separately (Vercel + Render)
+
+The safest setup keeps the browser talking to **one origin**. Vercel proxies `/api` to
+the Render API, so the session cookie stays first-party and works in every browser:
+
+1. `client/vercel.json` already rewrites `/api/:path*` to the Render API. Update the
+   destination if your API host differs.
+2. Leave `VITE_API_URL` **unset** in the Vercel project (the client then uses `/api`,
+   which hits the rewrite). If you must call the API directly instead, set
+   `VITE_API_URL=https://<api-host>/api` and keep `COOKIE_SAME_SITE=none`,
+   `COOKIE_SECURE=true` on the API — but Safari and some Chrome modes block
+   third-party cookies, so the rewrite is strongly preferred.
+3. On the API host set `CLIENT_URL` to the Vercel origin (e.g.
+   `https://train-ticket-booking-ten.vercel.app`) and keep TLS enabled.
+
+Deploy the **client** (`npm run build`, output `client/dist`) to Vercel and redeploy it
+after pulling these changes — the previous deployment still bundled the absolute Render
+URL, which is what caused the instant logout.
 
 ## REST API
 
@@ -313,9 +334,10 @@ curl -b cookies.txt http://localhost:5000/api/admin/stats
 
 - Passwords are hashed with bcrypt (10 rounds) and `passwordHash` is `select: false` and
   stripped from JSON.
-- JWTs live in an httpOnly cookie (`sameSite=lax`, `secure` in production); the token is
-  verified on every request and the user is re-loaded so revoked/role-changed accounts are
-  respected immediately.
+- JWTs live in an httpOnly cookie (`sameSite=lax` in development, `none` + `secure` in
+  production so a separately hosted client can authenticate; proxying `/api` keeps it
+  first-party and is preferred). The token is verified on every request and the user is
+  re-loaded so revoked/role-changed accounts are respected immediately.
 - `helmet`, CORS limited to `CLIENT_URL` with credentials, JSON body size limits, and
   rate limiting on the whole API plus a stricter auth limiter.
 - Every write/query is validated with zod; user-supplied regex input is escaped;
@@ -328,7 +350,7 @@ curl -b cookies.txt http://localhost:5000/api/admin/stats
 | Symptom | Fix |
 | ------- | --- |
 | `MongoDB connection failed` | Check `MONGO_URI`; for Atlas add your IP to Network Access and confirm the DB user password. |
-| Login succeeds but the session is lost on refresh | Use the Vite dev server (the `/api` proxy keeps cookies same-origin). Do not point `client/src/api/client.js` at a different origin: a `SameSite=Lax` cookie is not sent on cross-site XHR. For a separately hosted client, set `VITE_API_URL`, `CLIENT_URL`, and configure `SameSite=None; Secure` cookies over HTTPS. |
+| Login succeeds but the session is lost on refresh | Keep the browser on one origin. In development use the Vite dev server (its `/api` proxy is same-origin). In production use the `client/vercel.json` rewrite so `/api` is proxied, instead of calling another host directly: a `SameSite=Lax` cookie is never sent on cross-site XHR. If you truly need a cross-origin API, set `VITE_API_URL` and `COOKIE_SAME_SITE=none` + `COOKIE_SECURE=true`, and expect Safari/third-party-cookie blocking. |
 | `429 Too many authentication attempts` | The auth limiter allows 30 attempts per 15 minutes. Restart the dev server to clear the in-memory store. |
 | `Cannot delete train … upcoming booked tickets` | Cancel the train's upcoming BOOKED bookings first. This is intentional. |
 | Seed still shows old seats | Seats are `$setOnInsert` only; re-seeding intentionally keeps sold seats. Reset the database to restore them. |

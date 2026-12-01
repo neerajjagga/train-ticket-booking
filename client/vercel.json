@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://train-ticket-booking-z5cv.onrender.com/api/:path*"
+    }
+  ]
+}

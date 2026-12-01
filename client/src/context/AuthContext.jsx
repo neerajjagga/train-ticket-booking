@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState
 } from 'react';
 import api from '../api/client.js';
@@ -13,6 +14,9 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // A slow bootstrap /auth/me request must not clear a session created by a
+  // login/register that finished first (a classic instant-logout race).
+  const authAttempted = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -20,10 +24,10 @@ export function AuthProvider({ children }) {
     api
       .get('/auth/me')
       .then(({ data }) => {
-        if (!cancelled) setUser(data.user);
+        if (!cancelled && !authAttempted.current) setUser(data.user);
       })
       .catch(() => {
-        if (!cancelled) setUser(null);
+        if (!cancelled && !authAttempted.current) setUser(null);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -41,18 +45,21 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async (email, password) => {
+    authAttempted.current = true;
     const { data } = await api.post('/auth/login', { email, password });
     setUser(data.user);
     return data.user;
   }, []);
 
   const register = useCallback(async (payload) => {
+    authAttempted.current = true;
     const { data } = await api.post('/auth/register', payload);
     setUser(data.user);
     return data.user;
   }, []);
 
   const logout = useCallback(async () => {
+    authAttempted.current = true;
     try {
       await api.post('/auth/logout');
     } finally {

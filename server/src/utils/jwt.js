@@ -5,8 +5,8 @@ const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const baseCookieOptions = Object.freeze({
   httpOnly: true,
-  sameSite: 'lax',
-  secure: env.isProd,
+  sameSite: env.cookieSameSite,
+  secure: env.cookieSecure,
   path: '/'
 });
 
