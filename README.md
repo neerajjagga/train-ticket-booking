@@ -328,7 +328,7 @@ curl -b cookies.txt http://localhost:5000/api/admin/stats
 | Symptom | Fix |
 | ------- | --- |
 | `MongoDB connection failed` | Check `MONGO_URI`; for Atlas add your IP to Network Access and confirm the DB user password. |
-| Login succeeds but the session is lost on refresh | Use the Vite dev server at `http://localhost:5173` (the `/api` proxy keeps cookies same-origin). For a separately hosted client, set `CLIENT_URL` and send credentials. |
+| Login succeeds but the session is lost on refresh | Use the Vite dev server (the `/api` proxy keeps cookies same-origin). Do not point `client/src/api/client.js` at a different origin: a `SameSite=Lax` cookie is not sent on cross-site XHR. For a separately hosted client, set `VITE_API_URL`, `CLIENT_URL`, and configure `SameSite=None; Secure` cookies over HTTPS. |
 | `429 Too many authentication attempts` | The auth limiter allows 30 attempts per 15 minutes. Restart the dev server to clear the in-memory store. |
 | `Cannot delete train … upcoming booked tickets` | Cancel the train's upcoming BOOKED bookings first. This is intentional. |
 | Seed still shows old seats | Seats are `$setOnInsert` only; re-seeding intentionally keeps sold seats. Reset the database to restore them. |

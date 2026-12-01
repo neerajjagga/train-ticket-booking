@@ -1,7 +1,11 @@
 import axios from 'axios';
 
+// Same-origin by default so the httpOnly session cookie is sent with every
+// request (Vite proxies /api to the API server in development). Deployments
+// that serve the API from a different origin can set VITE_API_URL, but that
+// requires the API cookie to use SameSite=None; Secure.
 const api = axios.create({
-  baseURL: 'https://train-ticket-booking-z5cv.onrender.com/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   withCredentials: true,
   timeout: 20000
 });
