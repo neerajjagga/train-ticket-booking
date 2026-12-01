@@ -1,11 +1,11 @@
 import axios from 'axios';
 
-// Same-origin by default so the httpOnly session cookie is sent with every
-// request (Vite proxies /api to the API server in development). Deployments
-// that serve the API from a different origin can set VITE_API_URL, but that
-// requires the API cookie to use SameSite=None; Secure.
+// Always same-origin so the httpOnly session cookie is first-party and sent
+// with every request. Vite proxies /api in development; the deployed client
+// proxies it with client/vercel.json. Do not point this at another host: a
+// SameSite=Lax cookie is not sent on cross-site XHR, which logs users out.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: '/api',
   withCredentials: true,
   timeout: 20000
 });

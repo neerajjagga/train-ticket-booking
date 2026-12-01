@@ -210,11 +210,9 @@ the Render API, so the session cookie stays first-party and works in every brows
 
 1. `client/vercel.json` already rewrites `/api/:path*` to the Render API. Update the
    destination if your API host differs.
-2. Leave `VITE_API_URL` **unset** in the Vercel project (the client then uses `/api`,
-   which hits the rewrite). If you must call the API directly instead, set
-   `VITE_API_URL=https://<api-host>/api` and keep `COOKIE_SAME_SITE=none`,
-   `COOKIE_SECURE=true` on the API — but Safari and some Chrome modes block
-   third-party cookies, so the rewrite is strongly preferred.
+2. The client always calls `/api` (it deliberately ignores `VITE_API_URL`), so the
+   rewrite is always used and the cookie stays first-party. If an old Vercel env var
+   still defines `VITE_API_URL`, it is harmless.
 3. On the API host set `CLIENT_URL` to the Vercel origin (e.g.
    `https://train-ticket-booking-ten.vercel.app`) and keep TLS enabled.
 
@@ -350,7 +348,7 @@ curl -b cookies.txt http://localhost:5000/api/admin/stats
 | Symptom | Fix |
 | ------- | --- |
 | `MongoDB connection failed` | Check `MONGO_URI`; for Atlas add your IP to Network Access and confirm the DB user password. |
-| Login succeeds but the session is lost on refresh | Keep the browser on one origin. In development use the Vite dev server (its `/api` proxy is same-origin). In production use the `client/vercel.json` rewrite so `/api` is proxied, instead of calling another host directly: a `SameSite=Lax` cookie is never sent on cross-site XHR. If you truly need a cross-origin API, set `VITE_API_URL` and `COOKIE_SAME_SITE=none` + `COOKIE_SECURE=true`, and expect Safari/third-party-cookie blocking. |
+| Login succeeds but the session is lost on refresh | Keep the browser on one origin. In development use the Vite dev server (its `/api` proxy is same-origin). In production use the `client/vercel.json` rewrite so `/api` is proxied, instead of calling another host directly: a `SameSite=Lax` cookie is never sent on cross-site XHR. The client hardcodes `/api` for this reason. If you truly need a cross-origin API, configure `COOKIE_SAME_SITE=none` + `COOKIE_SECURE=true`, and expect Safari/third-party-cookie blocking. |
 | `429 Too many authentication attempts` | The auth limiter allows 30 attempts per 15 minutes. Restart the dev server to clear the in-memory store. |
 | `Cannot delete train … upcoming booked tickets` | Cancel the train's upcoming BOOKED bookings first. This is intentional. |
 | Seed still shows old seats | Seats are `$setOnInsert` only; re-seeding intentionally keeps sold seats. Reset the database to restore them. |
